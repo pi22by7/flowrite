@@ -49,10 +49,14 @@ class _SettingsPanelState extends State<SettingsPanel> {
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final theme = themeProvider.currentTheme;
+    final colorScheme = theme.colorScheme;
 
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 600),
+    return Theme(
+      data: theme,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 600),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -214,6 +218,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
           const SizedBox(height: 24),
         ],
       ),
+    ),
     );
   }
 
@@ -279,7 +284,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
   Widget _buildFontSelector(
       SettingsProvider settings, ColorScheme colorScheme) {
     return SizedBox(
-      height: 100,
+      height: 118,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: settings.availableFonts.length,
@@ -520,6 +525,14 @@ class _SettingsPanelState extends State<SettingsPanel> {
               subtitle: 'Highlight rhyming words with colors',
               value: settings.showRhymes,
               onChanged: (value) => settings.setShowRhymes(value),
+              colorScheme: colorScheme,
+            ),
+            const SizedBox(height: 12),
+            _buildMinimalSwitch(
+              title: 'Show Chords',
+              subtitle: 'Display chord annotations above lyrics',
+              value: settings.showChords,
+              onChanged: (value) => settings.setShowChords(value),
               colorScheme: colorScheme,
             ),
           ],

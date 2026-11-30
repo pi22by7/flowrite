@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 
 /// ATX Markdown headings. Keep the source characters in the editable text so
 /// selection, chord anchors, undo and plain-text exports keep their offsets.
-final markdownHeadingPattern = RegExp(r'^ {0,3}#{1,6}[ \t]');
-final _visibleHeadingPrefix = RegExp(r'^( {0,3})#{1,6}[ \t]');
-final _headingPrefix = RegExp(r'^ {0,3}#{1,6}(?:[ \t]+|$)');
+/// Supports `# Heading` (with space) as well as `##Heading` (2-6 hashes with
+/// or without space, while keeping single `#hashtag` as plain lyric text).
+final markdownHeadingPattern =
+    RegExp(r'^ {0,3}(?:#{1,6}[ \t]|#{2,6}(?=[^#\s]))');
+final _visibleHeadingPrefix =
+    RegExp(r'^( {0,3})(?:#{1,6}[ \t]|#{2,6}(?=[^#\s]))');
+final _headingPrefix = RegExp(r'^ {0,3}(?:#{1,6}[ \t]+|#{1,6}$|#{2,6}(?=[^#\s]))');
 
 bool isMarkdownHeading(String line) => markdownHeadingPattern.hasMatch(line);
 

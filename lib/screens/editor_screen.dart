@@ -5,12 +5,12 @@ import 'package:provider/provider.dart';
 import '../models/writing_file.dart';
 import '../models/lyric_document.dart';
 import '../widgets/lyric_chord_layer.dart';
-import '../widgets/chord_visibility_toggle.dart';
 import '../widgets/lyric_text_field.dart';
 import '../utils/markdown_headings.dart';
 import '../models/sync_operation.dart';
 import '../providers/settings_provider.dart';
 import '../providers/sync_provider.dart';
+import '../providers/theme_provider.dart';
 import '../services/file_service.dart';
 import '../services/rhyme_service.dart';
 import '../services/syllable_service.dart';
@@ -586,144 +586,201 @@ class _EditorScreenState extends State<EditorScreen>
   Widget _buildMinimalAppBar(
       ColorScheme colorScheme, SettingsProvider settings) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
         // Ghost-like: nearly transparent
         color: colorScheme.surface.withValues(alpha: 0.7),
         // Remove bottom border for cleaner look
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _handleBackPress(),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _handleBackPress(),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      // Ghost-style: nearly invisible
-                      border: Border.all(
-                        color: colorScheme.outline.withValues(alpha: 0.06),
+                  // Ghost-style: nearly invisible
+                  border: Border.all(
+                    color: colorScheme.outline.withValues(alpha: 0.06),
+                  ),
+                  color: colorScheme.surfaceContainerLowest
+                      .withValues(alpha: 0.3),
+                ),
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  size: 20,
+                  // Ghost-style: more subtle
+                  color: colorScheme.onSurface.withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Edit Song',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
                       ),
-                      color: colorScheme.surfaceContainerLowest
-                          .withValues(alpha: 0.3),
-                    ),
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      size: 20,
-                      // Ghost-style: more subtle
-                      color: colorScheme.onSurface.withValues(alpha: 0.4),
-                    ),
-                  ),
+                ),
+                const SizedBox(height: 2),
+                Consumer<SyncProvider>(
+                  builder: (context, syncProvider, child) {
+                    String statusText =
+                        '${_syllableCounts.length} ${_syllableCounts.length == 1 ? 'line' : 'lines'}';
+
+                    // Add sync status if signed in
+                    if (syncProvider.isCloudConfigured) {
+                      switch (syncProvider.syncStatus) {
+                        case SyncStatus.syncing:
+                          statusText += ' • Syncing...';
+                          break;
+                        case SyncStatus.pending:
+                          statusText += ' • Pending sync';
+                          break;
+                        case SyncStatus.error:
+                          statusText += ' • Sync error';
+                          break;
+                        case SyncStatus.synced:
+                          statusText += ' • Synced';
+                          break;
+                        default:
+                          break;
+                      }
+                    }
+
+                    return Text(
+                      statusText,
+                      style:
+                          Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurface
+                                    .withValues(alpha: 0.5),
+                              ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Tooltip(
+                message: 'Attach chord to lyric',
+                child: _buildHeaderButton(
+                  icon: Icons.music_note_rounded,
+                  onPressed: _controller.selection.isValid
+                      ? () => _editChord()
+                      : null,
+                  colorScheme: colorScheme,
+                  isHighlighted: _editingChord != null,
                 ),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Edit Song',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Consumer<SyncProvider>(
-                      builder: (context, syncProvider, child) {
-                        String statusText =
-                            '${_syllableCounts.length} ${_syllableCounts.length == 1 ? 'line' : 'lines'}';
-
-                        // Add sync status if signed in
-                        if (syncProvider.isCloudConfigured) {
-                          switch (syncProvider.syncStatus) {
-                            case SyncStatus.syncing:
-                              statusText += ' • Syncing...';
-                              break;
-                            case SyncStatus.pending:
-                              statusText += ' • Pending sync';
-                              break;
-                            case SyncStatus.error:
-                              statusText += ' • Sync error';
-                              break;
-                            case SyncStatus.synced:
-                              statusText += ' • Synced';
-                              break;
-                            default:
-                              break;
-                          }
-                        }
-
-                        return Text(
-                          statusText,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurface
-                                        .withValues(alpha: 0.5),
-                                  ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+              const SizedBox(width: 8),
+              _buildSectionMenuButton(colorScheme, settings),
+              const SizedBox(width: 8),
+              _buildHeaderButton(
+                icon: Icons.menu_book_rounded,
+                onPressed: _showRhymePopupManually,
+                colorScheme: colorScheme,
+                isHighlighted: _controller.selection.isValid &&
+                    !_controller.selection.isCollapsed,
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Tooltip(
-                    message: 'Attach chord to lyric',
-                    child: _buildHeaderButton(
-                      icon: Icons.music_note_rounded,
-                      onPressed: _controller.selection.isValid
-                          ? () => _editChord()
-                          : null,
-                      colorScheme: colorScheme,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildHeaderButton(
-                    icon: Icons.menu_book_rounded,
-                    onPressed: _showRhymePopupManually,
-                    colorScheme: colorScheme,
-                    isHighlighted: _controller.selection.isValid &&
-                        !_controller.selection.isCollapsed,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildHeaderButton(
-                    icon: Icons.settings_rounded,
-                    onPressed: () => _showSettings(context),
-                    colorScheme: colorScheme,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildHeaderButton(
-                    icon: (_isSaving || _isAutoSaving)
-                        ? Icons.sync_rounded
-                        : _hasUnsavedChanges
-                            ? Icons.circle_outlined
-                            : Icons.check_rounded,
-                    onPressed:
-                        (_isSaving || _isAutoSaving) ? null : _saveContent,
-                    colorScheme: colorScheme,
-                    isLoading: _isSaving || _isAutoSaving,
-                    showBadge: _hasUnsavedChanges && !_isAutoSaving,
-                  ),
-                ],
+              const SizedBox(width: 8),
+              _buildHeaderButton(
+                icon: Icons.settings_rounded,
+                onPressed: () => _showSettings(context),
+                colorScheme: colorScheme,
+              ),
+              const SizedBox(width: 8),
+              _buildHeaderButton(
+                icon: (_isSaving || _isAutoSaving)
+                    ? Icons.sync_rounded
+                    : _hasUnsavedChanges
+                        ? Icons.circle_outlined
+                        : Icons.check_rounded,
+                onPressed:
+                    (_isSaving || _isAutoSaving) ? null : _saveContent,
+                colorScheme: colorScheme,
+                isLoading: _isSaving || _isAutoSaving,
+                showBadge: _hasUnsavedChanges && !_isAutoSaving,
               ),
             ],
           ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: ChordVisibilityToggle(
-              value: settings.showChords,
-              onChanged: _setChordVisibility,
-            ),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSectionMenuButton(
+      ColorScheme colorScheme, SettingsProvider settings) {
+    return PopupMenuButton<String>(
+      tooltip: 'Song sections & chords',
+      onSelected: (value) {
+        if (value == '_toggle_chords') {
+          _setChordVisibility(!settings.showChords);
+        } else {
+          _insertHeading(value);
+        }
+      },
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      itemBuilder: (context) => [
+        for (final section in [
+          'Verse',
+          'Chorus',
+          'Pre-Chorus',
+          'Bridge',
+          'Intro',
+          'Outro'
+        ])
+          PopupMenuItem(value: section, child: Text('Insert $section')),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+            value: '_format', child: Text('Turn current line into heading')),
+        const PopupMenuItem(
+            value: '_remove', child: Text('Remove heading formatting')),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: '_toggle_chords',
+          child: Row(
+            children: [
+              Icon(
+                settings.showChords
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 18,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Text(settings.showChords ? 'Hide chords' : 'Show chords'),
+            ],
+          ),
+        ),
+      ],
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: colorScheme.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: colorScheme.primary.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        child: Icon(
+          Icons.segment_rounded,
+          size: 20,
+          color: colorScheme.primary,
+        ),
       ),
     );
   }
@@ -826,50 +883,24 @@ class _EditorScreenState extends State<EditorScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Song title and section formatting.
-                Row(children: [
-                  Expanded(
-                      child: TextField(
-                    controller: _titleController,
-                    focusNode: _titleFocusNode,
-                    style: titleStyle,
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: 'Song Title',
-                      hintStyle: titleStyle.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.4),
-                      ),
-                      contentPadding: EdgeInsets.zero,
-                      isDense: true,
+                // Song title
+                TextField(
+                  controller: _titleController,
+                  focusNode: _titleFocusNode,
+                  style: titleStyle,
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: 'Song Title',
+                    hintStyle: titleStyle.copyWith(
+                      color: colorScheme.onSurface.withValues(alpha: 0.4),
                     ),
-                    maxLines: 1,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _focusNode.requestFocus(),
-                  )),
-                  PopupMenuButton<String>(
-                    tooltip: 'Add section heading',
-                    icon: Icon(Icons.title_rounded, color: colorScheme.primary),
-                    onSelected: _insertHeading,
-                    itemBuilder: (context) => [
-                      for (final section in [
-                        'Verse',
-                        'Chorus',
-                        'Pre-Chorus',
-                        'Bridge',
-                        'Intro',
-                        'Outro'
-                      ])
-                        PopupMenuItem(value: section, child: Text(section)),
-                      const PopupMenuDivider(),
-                      const PopupMenuItem(
-                          value: '_format',
-                          child: Text('Turn current line into heading')),
-                      const PopupMenuItem(
-                          value: '_remove',
-                          child: Text('Remove heading formatting')),
-                    ],
+                    contentPadding: EdgeInsets.zero,
+                    isDense: true,
                   ),
-                ]),
+                  maxLines: 1,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _focusNode.requestFocus(),
+                ),
 
                 // Ornamental divider - poetic and elegant
                 Container(
@@ -1091,19 +1122,37 @@ class _EditorScreenState extends State<EditorScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (context, scrollController) => SingleChildScrollView(
-          controller: scrollController,
-          child: const SettingsPanel(),
-        ),
+      backgroundColor: Colors.transparent,
+      builder: (context) => Consumer<ThemeProvider>(
+        builder: (context, themeProvider, __) {
+          final theme = themeProvider.currentTheme;
+          return Theme(
+            data: theme,
+            child: DraggableScrollableSheet(
+              initialChildSize: 0.7,
+              minChildSize: 0.5,
+              maxChildSize: 0.95,
+              expand: false,
+              builder: (context, scrollController) => DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                  child: SingleChildScrollView(
+                    controller: scrollController,
+                    child: const SettingsPanel(),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

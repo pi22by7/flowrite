@@ -26,6 +26,7 @@ void main() {
     expect(isMarkdownHeading('####### Too many hashes'), isFalse);
     expect(isMarkdownHeading('    ## Indented text'), isFalse);
     expect(isMarkdownHeading('   ## Verse'), isTrue);
+    expect(isMarkdownHeading('##Verse'), isTrue);
   });
 
   testWidgets('heading names remain editable with hidden markers',

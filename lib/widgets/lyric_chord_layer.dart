@@ -50,9 +50,7 @@ class LyricChordLayer extends StatelessWidget {
       final topInset = hasChords && metrics.isNotEmpty
           ? lyricChordTopInset(metrics.first.baseline, style, scaler)
           : 0.0;
-      final chordColor = Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF79BCD0)
-          : const Color(0xFF2F7E98);
+      final chordColor = Theme.of(context).colorScheme.primary;
 
       final chordStyle = TextStyle(
         fontFamily: 'Roboto Mono',
