@@ -106,9 +106,10 @@ void main() {
         ['beautiful', 'dutiful'],
         ['remember', 'December'],
         ['amazing', 'blazing'],
-        ['together', 'forever'],
+        ['together', 'weather'],
+        ['forever', 'never'],
         ['intention', 'attention'],
-        ['relationship', 'championship'],
+        ['celebration', 'generation'],
       ];
 
       for (final pair in complexRhymes) {
@@ -300,7 +301,7 @@ void main() {
         A rat and a bat began to chat,
         They talked about this and talked about that,
         While sitting on a welcome mat.
-        
+
         The day was bright, the sky was blue,
         The sun shone through the morning dew,
         A bird flew by, then flew back too,

@@ -138,10 +138,55 @@ class CMUPronunciationService {
     return null;
   }
 
+  /// Normalized rhyme key for matching: keeps stressed and word-final vowels
+  /// exact while treating interior unstressed reduced vowels (`AH0`, `IH0`,
+  /// `IY0`) equivalently (e.g. `beautiful` `UW1 T AH0 F AH0 L` vs `dutiful`
+  /// `UW1 T IY0 F AH0 L`).
+  String? _getNormalizedRhymeKey(String word) {
+    final phonemes = getPronunciation(word);
+    if (phonemes == null || phonemes.isEmpty) return null;
+
+    int stressIndex = phonemes.indexWhere((p) => p.endsWith('1'));
+    if (stressIndex == -1) {
+      stressIndex = phonemes.indexWhere((p) => p.endsWith('2'));
+    }
+    if (stressIndex == -1) {
+      for (int i = phonemes.length - 1; i >= 0; i--) {
+        if (_isVowelPhoneme(phonemes[i])) {
+          stressIndex = i;
+          break;
+        }
+      }
+    }
+    if (stressIndex < 0) return null;
+
+    final tail = phonemes.sublist(stressIndex);
+    final normalized = <String>[];
+    for (int i = 0; i < tail.length; i++) {
+      final p = tail[i];
+      final isInteriorUnstressed =
+          i > 0 && i < tail.length - 1 && p.endsWith('0');
+      final base = p.replaceAll(RegExp(r'[012]$'), '');
+      if (isInteriorUnstressed &&
+          (base == 'AH' || base == 'IH' || base == 'IY')) {
+        normalized.add('AH');
+      } else if (base == 'CH' &&
+          normalized.isNotEmpty &&
+          normalized.last == 'N') {
+        // Normalize epenthetic N+CH (e.g. `intention` N CH AH N) with N+SH
+        // (e.g. `attention` N SH AH N).
+        normalized.add('SH');
+      } else {
+        normalized.add(base);
+      }
+    }
+    return normalized.join(' ');
+  }
+
   /// Check if two words rhyme based on their phoneme patterns
   bool doWordsRhyme(String word1, String word2) {
-    final pattern1 = getRhymePattern(word1);
-    final pattern2 = getRhymePattern(word2);
+    final pattern1 = _getNormalizedRhymeKey(word1);
+    final pattern2 = _getNormalizedRhymeKey(word2);
 
     return pattern1 != null &&
         pattern2 != null &&
