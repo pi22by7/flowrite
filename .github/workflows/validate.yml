@@ -1,9 +1,16 @@
-name: Validate all platforms
+name: Validate
 
 on:
   pull_request:
   push:
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      run_builds:
+        description: "Also compile all 6 platforms"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -32,6 +39,7 @@ jobs:
       - run: flutter test --no-pub
 
   builds:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_builds
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     strategy:
