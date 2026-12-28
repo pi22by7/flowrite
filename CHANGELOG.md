@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-28
+
+### ✨ Added
+
+- **Chords Attached to Lyrics** (#3, #4): Attach chords directly to words from the selection toolbar or editor header button, edit chords inline, drag and drop chords onto other lyrics, and toggle chord visibility from the editor menu or **Settings → Writing Tools**. Songs with chords are encoded as marked ChordPro (`[Am]lyrics`) for backwards-compatible storage and sync.
+- **Song Section Headings** (#4): Type Markdown headings (`## Verse 1`, `##Chorus`, `## Bridge`, etc.) or insert sections from the **Song sections & chords** menu in the editor header. Headings render bold with hidden `#` markers and are excluded from syllable counts, rhyme colors, and dashboard previews.
+- **Local-First Architecture & Self-Hosting** (#6, #8):
+  - New installations default to **Local only** with no Supabase or Google OAuth credentials required; Supabase initializes lazily only when configured and selected.
+  - Web documents and pending sync operations are stored atomically in IndexedDB (`idb_shim`) with automatic one-time migration from `SharedPreferences`.
+  - Native builds store atomic `<id>.flowrite.json` records with backwards-compatible reading and migration of legacy `.text` files.
+  - Added tombstone deletion support for WebDAV and Supabase (`database/migrations/002_document_tombstones.sql`) so deletions propagate cleanly to offline devices.
+  - Added `Dockerfile`, `compose.yaml`, bundled Apache WebDAV + Nginx reverse proxy (`deploy/`), offline service worker + local fallback font bundling (`scripts/`), and `docs/SELF_HOSTING.md`.
+
+### 🔧 Fixed
+
+- **Live Settings Theme Switching** (#7): Switching between Light, Dark, and System themes while the Settings sheet is open now immediately updates the sheet background and all controls without needing to close and reopen Settings.
+- Fixed vertical `RenderFlex` overflow in the Settings font selector cards.
+- Refined the Editor header to a single minimal row with unified ghost buttons and theme-harmonized chord colors.
+
+### 🛠️ Infrastructure
+
+- Added multi-platform CI validation workflow (`.github/workflows/validate.yml`) and bumped pinned Flutter CI version to `3.47.9`.
+
 ## [4.1.0] - 2026-09-14
 
 ### ✨ Added

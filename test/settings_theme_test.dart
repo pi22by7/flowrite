@@ -12,19 +12,17 @@ void main() {
       'SettingsPanel updates its theme colors immediately when theme mode changes (#7)',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final themeProvider = ThemeProvider();
-    final settingsProvider = SettingsProvider();
-    final syncProvider = SyncProvider();
-    addTearDown(themeProvider.dispose);
-    addTearDown(settingsProvider.dispose);
-    addTearDown(syncProvider.dispose);
+    late ThemeProvider themeProvider;
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider.value(value: themeProvider),
-          ChangeNotifierProvider.value(value: settingsProvider),
-          ChangeNotifierProvider.value(value: syncProvider),
+          ChangeNotifierProvider(create: (_) {
+            themeProvider = ThemeProvider();
+            return themeProvider;
+          }),
+          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(create: (_) => SyncProvider()),
         ],
         child: Consumer<ThemeProvider>(
           builder: (context, tp, _) => MaterialApp(
@@ -71,5 +69,8 @@ void main() {
       darkThemeWidget.data.colorScheme.surface,
       isNot(equals(lightThemeWidget.data.colorScheme.surface)),
     );
+
+    // Unmount providers before _verifyInvariants checks for pending timers.
+    await tester.pumpWidget(const SizedBox());
   });
 }
